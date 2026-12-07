@@ -1,7 +1,7 @@
 /* =====================================================
    2NAM BAKERY ADMIN - SUPABASE BACKEND
    ===================================================== */
-import { supabase } from "../js/supabase-config";
+import { supabase } from "./supabase-config.js";
 
 const $ = (id) => document.getElementById(id);
 const placeholder = "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=700";
