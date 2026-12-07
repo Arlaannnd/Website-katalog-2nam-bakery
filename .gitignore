@@ -1,1 +1,37 @@
-pw
+# ==========================================
+# 1. FILE RAHASIA & ENVIRONMENT
+# ==========================================
+.env
+.env.local
+.env.*.local
+pw.txt
+
+# ==========================================
+# 2. SUPABASE & VERCEL
+# ==========================================
+.supabase/
+supabase/.temp/
+.vercel/
+
+# ==========================================
+# 3. IDE & AI AGENT (AntiGravity / VS Code)
+# ==========================================
+.antigravity/
+.agent/
+.vscode/
+*.code-workspace
+
+# ==========================================
+# 4. DEPENDENCIES & BUILD (Opsional jika pakai npm)
+# ==========================================
+node_modules/
+dist/
+build/
+
+# ==========================================
+# 5. SISTEM OPERASI & LOG (Windows / macOS)
+# ==========================================
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.log
