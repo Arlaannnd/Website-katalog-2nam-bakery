@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2Nam Bakery | Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#"><span class="brand-mark">2N</span><span><b>2Nam Bakery</b><small>ADMIN PANEL</small></span></a>
+    <div class="side-label">MENU UTAMA</div>
+    <button class="nav-link active" data-page="dashboard"><span>▦</span> Dashboard</button>
+    <button class="nav-link" data-page="products"><span>▤</span> Kelola Produk</button>
+    <button class="nav-link" data-page="categories"><span>▧</span> Kategori</button>
+    <div class="sidebar-bottom">
+      <a class="customer-link" href="customer.html" target="_blank">↗ Lihat Website Pelanggan</a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="mobile-menu" id="mobileMenu" aria-label="Buka menu">☰</button>
+      <div><span class="eyebrow">2NAM BAKERY / ADMIN</span><h1 id="pageTitle">Dashboard</h1></div>
+      <div class="profile"><div class="avatar">A</div><span><b>Administrator</b><small>Admin Demo</small></span></div>
+    </header>
+
+    <section class="page active" id="dashboardPage">
+      <div class="welcome">
+        <div><span class="eyebrow light">SELAMAT DATANG KEMBALI</span><h2>Kelola toko dengan lebih mudah.</h2><p>Pantau produk dan atur katalog 2Nam Bakery dari satu tempat.</p></div>
+        <div class="welcome-art">🥐</div>
+      </div>
+      <div class="stats">
+        <article class="stat-card"><span class="stat-icon">▤</span><small>Total Produk</small><strong id="statProducts">0</strong><em>Produk dalam katalog</em></article>
+        <article class="stat-card"><span class="stat-icon">▧</span><small>Total Kategori</small><strong id="statCategories">0</strong><em>Kategori tersedia</em></article>
+        <article class="stat-card"><span class="stat-icon">◉</span><small>Produk Ditampilkan</small><strong id="statVisible">0</strong><em>Status aktif</em></article>
+      </div>
+      <div class="section-heading"><div><span class="eyebrow">RINGKASAN KATALOG</span><h2>Produk terbaru</h2></div><button class="btn btn-primary" id="quickAdd">＋ Tambah Produk</button></div>
+      <div class="product-grid compact" id="recentProducts"></div>
+      <div class="empty-state" id="dashboardEmpty" hidden>Belum ada produk. Tambahkan produk pertama untuk memulai demo.</div>
+    </section>
+
+    <section class="page" id="productsPage">
+      <div class="section-heading"><div><span class="eyebrow">MANAJEMEN KATALOG</span><h2>Kelola Produk</h2><p>Tambah dan perbarui informasi produk bakery.</p></div><button class="btn btn-primary" id="addProduct">＋ Tambah Produk</button></div>
+      <div class="toolbar"><input id="searchProduct" type="search" placeholder="Cari nama produk..."><select id="filterCategory"><option value="">Semua kategori</option></select><span class="result-count" id="productCount"></span></div>
+      <div class="product-grid" id="productList"></div>
+      <div class="empty-state" id="productsEmpty" hidden>Produk tidak ditemukan. Coba kata kunci atau kategori lain.</div>
+    </section>
+
+    <section class="page" id="categoriesPage">
+      <div class="section-heading"><div><span class="eyebrow">PENGELOMPOKAN PRODUK</span><h2>Kategori Produk</h2><p>Atur kategori agar katalog lebih mudah dijelajahi.</p></div><button class="btn btn-primary" id="addCategory">＋ Tambah Kategori</button></div>
+      <div class="category-grid" id="categoryList"></div>
+    </section>
+
+    <footer>© 2026 2Nam Bakery · Admin Dashboard <span>Front-End Demo</span></footer>
+  </main>
+
+  <dialog id="productDialog" class="dialog">
+    <form id="productForm">
+      <div class="dialog-head"><div><span class="eyebrow">KATALOG PRODUK</span><h2 id="productDialogTitle">Tambah Produk</h2></div><button type="button" class="icon-close" data-close="productDialog">×</button></div>
+      <input type="hidden" id="productId">
+      <label>Nama produk<input id="productName" required maxlength="70" placeholder="Contoh: Roti Cokelat"></label>
+      <div class="form-row"><label>Harga (Rp)<input id="productPrice" type="number" min="0" required placeholder="15000"></label><label>Kategori<select id="productCategory" required></select></label></div>
+      <label>Deskripsi<textarea id="productDescription" rows="3" placeholder="Ceritakan kelezatan produk..."></textarea></label>
+      <label>Foto produk<input id="productImage" type="file" accept="image/png,image/jpeg,image/webp"></label>
+      <div class="preview-wrap" id="previewWrap" hidden><img id="imagePreview" alt="Pratinjau produk"><button type="button" class="text-button" id="removeImage">Hapus foto</button></div>
+      <p class="form-hint">Foto akan disimpan di browser ini untuk kebutuhan demonstrasi.</p>
+      <div class="dialog-actions"><button type="button" class="btn btn-light" data-close="productDialog">Batal</button><button class="btn btn-primary" type="submit">Simpan Produk</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="categoryDialog" class="dialog small-dialog">
+    <form id="categoryForm"><div class="dialog-head"><div><span class="eyebrow">KATEGORI</span><h2>Tambah Kategori</h2></div><button type="button" class="icon-close" data-close="categoryDialog">×</button></div>
+      <label>Nama kategori<input id="categoryName" required maxlength="35" placeholder="Contoh: Roti"></label>
+      <div class="dialog-actions"><button type="button" class="btn btn-light" data-close="categoryDialog">Batal</button><button class="btn btn-primary" type="submit">Simpan</button></div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast"></div>
+  <script src="script.js"></script>
+</body>
+</html>
