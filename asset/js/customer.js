@@ -1,7 +1,7 @@
 /* =====================================================
    2NAM BAKERY - WEBSITE PELANGGAN (SUPABASE)
    ===================================================== */
-import { supabase } from "./supabase-config.js";
+import { supabase } from "../js/supabase-config";
 
 // ==========================================
 // 1. KONFIGURASI

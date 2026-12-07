@@ -10,7 +10,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../css/style.css">
 </head>
 
 <body>
@@ -22,7 +22,7 @@
     <button class="nav-link" data-page="products"><span>▤</span> Kelola Produk</button>
     <button class="nav-link" data-page="categories"><span>▧</span> Kategori</button>
     <div class="sidebar-bottom">
-      <a class="customer-link" href="customer.html" target="_blank">↗ Lihat Website Pelanggan</a>
+      <a class="customer-link" href="../html/index.html" target="_blank">↗ Lihat Website Pelanggan</a>
     </div>
   </aside>
 
@@ -33,7 +33,7 @@
         <h1 id="pageTitle">Dashboard</h1>
       </div>
       <div class="profile">
-        <div class="avatar">A</div><span><b>Administrator</b><small>Admin Demo</small></span>
+        <div class="avatar">A</div><span><b>Administrator</b>
       </div>
     </header>
 
@@ -59,7 +59,7 @@
         </div><button class="btn btn-primary" id="quickAdd">＋ Tambah Produk</button>
       </div>
       <div class="product-grid compact" id="recentProducts"></div>
-      <div class="empty-state" id="dashboardEmpty" hidden>Belum ada produk. Tambahkan produk pertama untuk memulai demo.
+      <div class="empty-state" id="dashboardEmpty" hidden>Belum ada produk.
       </div>
     </section>
 
@@ -89,7 +89,7 @@
       <div class="category-grid" id="categoryList"></div>
     </section>
 
-    <footer>© 2026 2Nam Bakery · Admin Dashboard <span>Front-End Demo</span></footer>
+    <footer>© 2026 2Nam Bakery · Admin Dashboard </footer>
   </main>
 
   <dialog id="productDialog" class="dialog">
@@ -108,7 +108,7 @@
       <label>Foto produk<input id="productImage" type="file" accept="image/png,image/jpeg,image/webp"></label>
       <div class="preview-wrap" id="previewWrap" hidden><img id="imagePreview" alt="Pratinjau produk"><button
           type="button" class="text-button" id="removeImage">Hapus foto</button></div>
-      <p class="form-hint">Foto akan disimpan di browser ini untuk kebutuhan demonstrasi.</p>
+      <p class="form-hint">Foto akan disimpan di browser.</p>
       <div class="dialog-actions"><button type="button" class="btn btn-light"
           data-close="productDialog">Batal</button><button class="btn btn-primary" type="submit">Simpan Produk</button>
       </div>
@@ -133,4 +133,4 @@
 
 </html>
 
-<script type="module" src="script.js"></script>
+<script type="module" src="../js/script.js"></script>
