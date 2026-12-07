@@ -1,88 +1,35 @@
-
 /* =====================================================
-   2NAM BAKERY - WEBSITE PELANGGAN
-   Fitur:
-   1. Membaca produk dari localStorage admin.
-   2. Menampilkan katalog dan kategori.
-   3. Pencarian produk.
-   4. Keranjang belanja.
-   5. Pemesanan melalui WhatsApp.
+   2NAM BAKERY - WEBSITE PELANGGAN (SUPABASE)
    ===================================================== */
+import { supabase } from "./supabase-config.js";
 
 // ==========================================
 // 1. KONFIGURASI
 // ==========================================
 
-const PRODUCT_KEY = "2nam_demo_products_v1";
-const CATEGORY_KEY = "2nam_demo_categories_v1";
 const CART_KEY = "2nam_demo_cart_v1";
-
-// Nomor WhatsApp toko, gunakan format 62 tanpa tanda +
 const WHATSAPP_NUMBER = "6281361413447";
+const PLACEHOLDER_IMAGE = "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=700";
 
 // ==========================================
-// 2. DATA PRODUK CADANGAN
+// 2. STATE UTAMA
 // ==========================================
 
-const fallbackProducts = [
-  {
-    id: "p1",
-    name: "Roti Cokelat",
-    price: 10000,
-    category: "Roti",
-    description: "Roti lembut dengan isian cokelat.",
-    image: "https://images.unsplash.com/photo-1608198093002-ad4e005484df?w=700"
-  },
-  {
-    id: "p2",
-    name: "Croissant Butter",
-    price: 15000,
-    category: "Pastry",
-    description: "Pastry renyah dengan aroma butter.",
-    image: "https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=700"
-  },
-  {
-    id: "p3",
-    name: "Strawberry Cake",
-    price: 25000,
-    category: "Kue",
-    description: "Cake lembut dengan krim stroberi.",
-    image: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=700"
-  }
-];
-
-// ==========================================
-// 3. FUNGSI PENYIMPANAN DATA
-// ==========================================
-
-const get = (key, defaultValue) => {
-  try {
-    return JSON.parse(localStorage.getItem(key)) || defaultValue;
-  } catch (error) {
-    return defaultValue;
-  }
-};
-
-// ==========================================
-// 4. VARIABEL UTAMA
-// ==========================================
-
-let products = get(PRODUCT_KEY, fallbackProducts);
-
-let categories = get(
-  CATEGORY_KEY,
-  ["Semua", "Roti", "Pastry", "Kue", "Donat"]
-);
-
-let cart = get(CART_KEY, []);
-
+let products = [];
+let categories = [];
+let cart = [];
 let activeCategory = "Semua";
 
+try {
+  cart = JSON.parse(localStorage.getItem(CART_KEY)) || [];
+} catch {
+  cart = [];
+}
+
 // ==========================================
-// 5. FORMAT HARGA
+// 3. HELPER FORMAT & KEAMANAN
 // ==========================================
 
-// Format harga untuk tampilan website.
 const money = (amount) => {
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
@@ -91,18 +38,12 @@ const money = (amount) => {
   }).format(amount || 0);
 };
 
-// Format khusus WhatsApp.
-// Contoh hasil: Rp 15.000
 function formatWhatsAppRupiah(amount) {
   return "Rp " + Number(amount || 0).toLocaleString("id-ID");
 }
 
-// ==========================================
-// 6. MENGAMANKAN TEKS HTML
-// ==========================================
-
 const safe = (value) => {
-  return String(value ?? "").replace(/[&<>"']/g, character => ({
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
@@ -111,13 +52,8 @@ const safe = (value) => {
   })[character]);
 };
 
-// ==========================================
-// 7. NOTIFIKASI
-// ==========================================
-
 function notify(message) {
   const toast = document.getElementById("shopToast");
-
   toast.textContent = message;
   toast.classList.add("show");
 
@@ -127,380 +63,256 @@ function notify(message) {
 }
 
 // ==========================================
-// 8. MENAMPILKAN KATALOG PRODUK
+// 4. AMBIL DATA DARI SUPABASE
+// ==========================================
+
+async function loadCatalogData() {
+  const [catRes, prodRes] = await Promise.all([
+    supabase.from("categories").select("name").order("id", { ascending: true }),
+    supabase.from("products").select("*").order("created_at", { ascending: false })
+  ]);
+
+  if (catRes.error) {
+    console.error("Gagal memuat kategori:", catRes.error.message);
+  } else {
+    categories = catRes.data.map((item) => item.name);
+  }
+
+  if (prodRes.error) {
+    console.error("Gagal memuat produk:", prodRes.error.message);
+    notify("Gagal memuat katalog dari server");
+  } else {
+    products = prodRes.data || [];
+  }
+
+  render();
+}
+
+// ==========================================
+// 5. RENDER KATALOG & KERANJANG
 // ==========================================
 
 function render() {
-  products = get(PRODUCT_KEY, fallbackProducts);
-
-  categories = get(
-    CATEGORY_KEY,
-    ["Semua", "Roti", "Pastry", "Kue", "Donat"]
-  );
-
   const searchInput = document.getElementById("customerSearch");
-
   const searchValue = searchInput.value.toLowerCase();
 
-  // Menampilkan tombol kategori.
   const categoryList = ["Semua", ...categories].filter(
     (value, index, array) => array.indexOf(value) === index
   );
 
-  document.getElementById("categoryTabs").innerHTML =
-    categoryList.map(category => `
+  if (!categoryList.includes(activeCategory)) {
+    activeCategory = "Semua";
+  }
+
+  document.getElementById("categoryTabs").innerHTML = categoryList
+    .map(
+      (category) => `
       <button
         class="${activeCategory === category ? "active" : ""}"
         data-cat="${safe(category)}"
       >
         ${safe(category)}
       </button>
-    `).join("");
+    `
+    )
+    .join("");
 
-  // Filter produk berdasarkan kategori dan pencarian.
-  const filteredProducts = products.filter(product => {
+  const filteredProducts = products.filter((product) => {
     return (
-      (activeCategory === "Semua" ||
-        product.category === activeCategory) &&
+      (activeCategory === "Semua" || product.category === activeCategory) &&
       product.name.toLowerCase().includes(searchValue)
     );
   });
 
-  // Menampilkan kartu produk.
-  document.getElementById("shopProducts").innerHTML =
-    filteredProducts.map(product => `
+  document.getElementById("shopProducts").innerHTML = filteredProducts
+    .map(
+      (product) => `
       <article class="shop-card">
-
         <img
-          src="${safe(product.image)}"
+          src="${safe(product.image || PLACEHOLDER_IMAGE)}"
           alt="${safe(product.name)}"
-          onerror="this.style.visibility='hidden'"
+          onerror="this.src='${PLACEHOLDER_IMAGE}'"
         >
-
         <div class="shop-card-info">
-
           <h3>${safe(product.name)}</h3>
-
-          <p>
-            ${safe(product.description || "Produk pilihan 2Nam Bakery.")}
-          </p>
-
-          <div class="shop-price">
-            ${money(product.price)}
-          </div>
-
-          <button
-            class="add-cart"
-            data-add="${safe(product.id)}"
-          >
+          <p>${safe(product.description || "Produk pilihan 2Nam Bakery.")}</p>
+          <div class="shop-price">${money(product.price)}</div>
+          <button class="add-cart" data-add="${safe(product.id)}">
             ＋ Tambah ke Keranjang
           </button>
-
         </div>
       </article>
-    `).join("");
+    `
+    )
+    .join("");
 
-  document.getElementById("shopEmpty").hidden =
-    filteredProducts.length > 0;
-
+  document.getElementById("shopEmpty").hidden = filteredProducts.length > 0;
   renderCartCount();
 }
 
-// ==========================================
-// 9. JUMLAH PRODUK DI KERANJANG
-// ==========================================
-
 function renderCartCount() {
-  const totalItems = cart.reduce((total, item) => {
-    return total + Number(item.qty);
-  }, 0);
-
+  const totalItems = cart.reduce((total, item) => total + Number(item.qty), 0);
   document.getElementById("cartCount").textContent = totalItems;
 }
 
-// ==========================================
-// 10. MENAMPILKAN ISI KERANJANG
-// ==========================================
-
 function renderCart() {
-
-  // Menghapus produk yang sudah tidak tersedia.
-  cart = cart.filter(item => {
-    return products.some(product => product.id === item.id);
-  });
+  // Bersihkan item keranjang jika produk sudah dihapus oleh admin
+  cart = cart.filter((item) =>
+    products.some((product) => String(product.id) === String(item.id))
+  );
 
   const cartElement = document.getElementById("cartItems");
 
   if (cart.length > 0) {
-
-    cartElement.innerHTML = cart.map(item => {
-
-      const product = products.find(
-        product => product.id === item.id
-      );
-
-      return `
+    cartElement.innerHTML = cart
+      .map((item) => {
+        const product = products.find(
+          (p) => String(p.id) === String(item.id)
+        );
+        return `
         <div class="cart-row">
-
           <div>
             <b>${safe(product.name)}</b>
-
-            <small>
-              ${money(product.price)} × ${item.qty}
-            </small>
+            <small>${money(product.price)} × ${item.qty}</small>
           </div>
-
           <div class="qty-controls">
-
-            <button data-minus="${safe(item.id)}">
-              −
-            </button>
-
+            <button data-minus="${safe(item.id)}">−</button>
             <b>${item.qty}</b>
-
-            <button data-plus="${safe(item.id)}">
-              +
-            </button>
-
+            <button data-plus="${safe(item.id)}">+</button>
           </div>
-
         </div>
       `;
-
-    }).join("");
-
+      })
+      .join("");
   } else {
-
     cartElement.innerHTML = `
       <p style="color:#8e8177;font-size:12px">
         Keranjang masih kosong.
       </p>
     `;
-
   }
 
-  // Menghitung total belanja.
   const total = cart.reduce((sum, item) => {
-
-    const product = products.find(
-      product => product.id === item.id
-    );
-
-    return sum + product.price * item.qty;
-
+    const product = products.find((p) => String(p.id) === String(item.id));
+    return sum + (product ? Number(product.price) * Number(item.qty) : 0);
   }, 0);
 
   document.getElementById("cartTotal").textContent = money(total);
-
   renderCartCount();
-
-  // Menyimpan keranjang ke localStorage.
   localStorage.setItem(CART_KEY, JSON.stringify(cart));
 }
 
 // ==========================================
-// 11. MENAMBAHKAN DAN MENGUBAH PRODUK
+// 6. EVENT LISTENER INTERAKSI
 // ==========================================
 
-document.addEventListener("click", event => {
-
-  // Memilih kategori.
+document.addEventListener("click", (event) => {
   const categoryButton = event.target.closest("[data-cat]");
-
   if (categoryButton) {
     activeCategory = categoryButton.dataset.cat;
     render();
   }
 
-  // Menambahkan produk ke keranjang.
   const addButton = event.target.closest("[data-add]");
-
   if (addButton) {
-
-    const productId = addButton.dataset.add;
-
-    const existingItem = cart.find(
-      item => item.id === productId
-    );
+    const productId = String(addButton.dataset.add);
+    const existingItem = cart.find((item) => String(item.id) === productId);
 
     if (existingItem) {
       existingItem.qty++;
     } else {
-      cart.push({
-        id: productId,
-        qty: 1
-      });
+      cart.push({ id: productId, qty: 1 });
     }
 
     localStorage.setItem(CART_KEY, JSON.stringify(cart));
-
     renderCartCount();
-
     notify("Produk ditambahkan ke keranjang");
   }
 
-  // Menambah jumlah produk.
   const plusButton = event.target.closest("[data-plus]");
-
   if (plusButton) {
-
     const item = cart.find(
-      item => item.id === plusButton.dataset.plus
+      (i) => String(i.id) === String(plusButton.dataset.plus)
     );
-
     if (item) {
       item.qty++;
       renderCart();
     }
   }
 
-  // Mengurangi jumlah produk.
   const minusButton = event.target.closest("[data-minus]");
-
   if (minusButton) {
-
     const item = cart.find(
-      item => item.id === minusButton.dataset.minus
+      (i) => String(i.id) === String(minusButton.dataset.minus)
     );
-
     if (item) {
-
       item.qty--;
-
       if (item.qty <= 0) {
-        cart = cart.filter(value => value !== item);
+        cart = cart.filter((value) => value !== item);
       }
-
       renderCart();
     }
   }
+});
 
+document.getElementById("customerSearch").addEventListener("input", render);
+
+document.getElementById("openCart").addEventListener("click", () => {
+  renderCart();
+  document.getElementById("cartDialog").showModal();
+});
+
+document.getElementById("closeCart").addEventListener("click", () => {
+  document.getElementById("cartDialog").close();
 });
 
 // ==========================================
-// 12. PENCARIAN PRODUK
+// 7. PEMESANAN WHATSAPP
 // ==========================================
 
-document
-  .getElementById("customerSearch")
-  .addEventListener("input", render);
-
-// ==========================================
-// 13. MEMBUKA KERANJANG
-// ==========================================
-
-document
-  .getElementById("openCart")
-  .addEventListener("click", () => {
-
-    renderCart();
-
-    document.getElementById("cartDialog").showModal();
-
-  });
-
-// ==========================================
-// 14. MENUTUP KERANJANG
-// ==========================================
-
-document
-  .getElementById("closeCart")
-  .addEventListener("click", () => {
-
-    document.getElementById("cartDialog").close();
-
-  });
-
-// ==========================================
-// 15. PEMESANAN MELALUI WHATSAPP
-// ==========================================
-
-document
-  .getElementById("sendWhatsApp")
-  .addEventListener("click", () => {
-
-    // Pastikan keranjang tidak kosong.
-    if (!cart.length) {
-      notify("Keranjang masih kosong");
-      return;
-    }
-
-    // Mengambil data produk terbaru.
-    products = get(PRODUCT_KEY, fallbackProducts);
-
-    // Membuat daftar pesanan.
-    const orderLines = cart.map(item => {
-
-      const product = products.find(
-        product => product.id === item.id
-      );
-
-      if (!product) return null;
-
-      const subtotal = Number(product.price) * Number(item.qty);
-
-      return `- ${product.name} x${item.qty} — ${formatWhatsAppRupiah(subtotal)}`;
-
-    }).filter(Boolean);
-
-    // Menghitung total seluruh pesanan.
-    const total = cart.reduce((sum, item) => {
-
-      const product = products.find(
-        product => product.id === item.id
-      );
-
-      return sum + (
-        product
-          ? Number(product.price) * Number(item.qty)
-          : 0
-      );
-
-    }, 0);
-
-    // Menyusun pesan WhatsApp.
-    // Setiap string kosong menghasilkan satu baris kosong.
-    const message = [
-      "Halo 2Nam Bakery! Saya ingin memesan:",
-      "",
-      ...orderLines,
-      "",
-      `Total: ${formatWhatsAppRupiah(total)}`,
-      "",
-      "Mohon konfirmasi pesanan saya. Terima kasih!"
-    ].join("\n");
-
-    // Mengubah pesan menjadi format URL.
-    const encodedMessage = encodeURIComponent(message);
-
-    // Membuat tautan WhatsApp.
-    const whatsappURL =
-      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMessage}`;
-
-    // Membuka WhatsApp di tab baru.
-    window.open(whatsappURL, "_blank");
-
-  });
-
-// ==========================================
-// 16. SINKRONISASI DATA ADMIN DAN PELANGGAN
-// ==========================================
-
-// Jika admin mengubah produk di browser lain,
-// halaman pelanggan akan memperbarui katalog.
-window.addEventListener("storage", event => {
-
-  if (
-    event.key === PRODUCT_KEY ||
-    event.key === CATEGORY_KEY
-  ) {
-    render();
+document.getElementById("sendWhatsApp").addEventListener("click", () => {
+  if (!cart.length) {
+    notify("Keranjang masih kosong");
+    return;
   }
 
+  const orderLines = cart
+    .map((item) => {
+      const product = products.find((p) => String(p.id) === String(item.id));
+      if (!product) return null;
+      const subtotal = Number(product.price) * Number(item.qty);
+      return `- ${product.name} x${item.qty} — ${formatWhatsAppRupiah(subtotal)}`;
+    })
+    .filter(Boolean);
+
+  const total = cart.reduce((sum, item) => {
+    const product = products.find((p) => String(p.id) === String(item.id));
+    return sum + (product ? Number(product.price) * Number(item.qty) : 0);
+  }, 0);
+
+  const message = [
+    "Halo 2Nam Bakery! Saya ingin memesan:",
+    "",
+    ...orderLines,
+    "",
+    `Total: ${formatWhatsAppRupiah(total)}`,
+    "",
+    "Mohon konfirmasi pesanan saya. Terima kasih!"
+  ].join("\n");
+
+  const whatsappURL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+  window.open(whatsappURL, "_blank");
 });
 
 // ==========================================
-// 17. MENJALANKAN WEBSITE
+// 8. SINKRONISASI REALTIME SUPABASE
 // ==========================================
 
-render();
+supabase
+  .channel("public-catalog-changes")
+  .on("postgres_changes", { event: "*", schema: "public", table: "products" }, loadCatalogData)
+  .on("postgres_changes", { event: "*", schema: "public", table: "categories" }, loadCatalogData)
+  .subscribe();
+
+// Jalankan aplikasi
+loadCatalogData();
